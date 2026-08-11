@@ -1,0 +1,193 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Premium Healthcare SaaS Light Theme variables */
+  --background: #f5f7fa;
+  --surface: #ffffff;
+  --surface-secondary: #f1f5f9;
+  --border: rgba(0, 0, 0, 0.06);
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --primary: #22c55e;
+  --primary-hover: #16a34a;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.03), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+}
+
+.dark {
+  /* Premium Dark Theme variables */
+  --background: #0b0f19;
+  --surface: rgba(15, 23, 42, 0.45);
+  --surface-secondary: rgba(30, 41, 59, 0.5);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --primary: #22c55e;
+  --primary-hover: #16a34a;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--text-primary);
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+}
+
+/* Glassmorphism card overrides */
+.glass-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-panel-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel-hover:hover {
+  background: var(--surface);
+  border-color: rgba(34, 197, 94, 0.35);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+/* Global Light Mode overrides to guarantee visual clarity & high contrast */
+html:not(.dark) {
+  /* Color Contrast Overrides for Text */
+  .text-white { color: var(--text-primary) !important; }
+  .text-gray-300 { color: var(--text-secondary) !important; }
+  .text-gray-400 { color: var(--text-secondary) !important; }
+  .text-gray-500 { color: var(--text-muted) !important; }
+  
+  /* Tinted Clinical Color Badges and Accents */
+  .text-emerald-400 { color: #047857 !important; }
+  .text-emerald-500 { color: #047857 !important; }
+  .text-brand-400 { color: #15803d !important; }
+  .text-brand-500 { color: #15803d !important; }
+  .text-red-400 { color: #b91c1c !important; }
+  .text-red-500 { color: #b91c1c !important; }
+  .text-yellow-500 { color: #b45309 !important; }
+  .text-blue-400 { color: #1d4ed8 !important; }
+  .text-blue-500 { color: #1d4ed8 !important; }
+
+  /* Ambient Blur Glows Disabled/Softened in Light Mode */
+  .pulse-glow, .pulse-glow:hover {
+    animation: none !important;
+    box-shadow: var(--shadow-sm) !important;
+  }
+  .pulse-glow-warning {
+    animation: none !important;
+    border-color: rgba(245, 158, 11, 0.3) !important;
+  }
+  .glow-text-green, .glow-text-red {
+    text-shadow: none !important;
+  }
+
+  /* Secondary surface block overrides */
+  .bg-white\/5 {
+    background-color: var(--surface-secondary) !important;
+  }
+  .border-white\/5, .border-white\/10 {
+    border-color: var(--border) !important;
+  }
+
+  /* Form Elements Restyling */
+  input, select, textarea {
+    background-color: #ffffff !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-primary) !important;
+  }
+  input::placeholder, textarea::placeholder {
+    color: var(--text-muted) !important;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2) !important;
+  }
+
+  /* Reusable elements adjustments */
+  .glass-panel-hover:hover {
+    border-color: rgba(34, 197, 94, 0.45) !important;
+    box-shadow: 0 10px 25px -5px rgba(34, 197, 94, 0.1) !important;
+  }
+
+  /* Recharts custom tooltip card light theme styling */
+  .recharts-default-tooltip {
+    background-color: #ffffff !important;
+    border-color: var(--border-strong) !important;
+    box-shadow: var(--shadow-md) !important;
+    color: var(--text-primary) !important;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(34, 197, 94, 0.2);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 197, 94, 0.45);
+}
+
+/* Glowing text & details */
+.glow-text-green {
+  text-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+}
+
+.glow-bg-green {
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.15);
+}
+
+/* Custom Animations */
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(34, 197, 94, 0.3);
+  }
+}
+
+.pulse-glow {
+  animation: pulseGlow 3s infinite;
+}

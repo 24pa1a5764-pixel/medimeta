@@ -1,0 +1,417 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  passwordHash  String?
+  phone         String?
+  role          String         @default("PATIENT")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  // Patient profile (optional, only required for PATIENT accounts)
+  patientProfile PatientProfile?
+
+  // Specialty profiles (optional, only required for DOCTOR/PHARMACIST accounts)
+  doctorProfile    DoctorProfile?
+  pharmacistProfile PharmacistProfile?
+
+  // Domain relationships
+  medicines       Medicine[]
+  prescriptions   Prescription[]
+  emergencyContacts EmergencyContact[]
+  appointmentsAsPatient Appointment[] @relation("AppointmentPatient")
+  appointmentsAsDoctor Appointment[] @relation("AppointmentDoctor")
+
+  caregiverLinksAsCaregiver Caregiver[] @relation("CaregiverLinkCaregiver")
+  caregiverLinksAsPatient   Caregiver[] @relation("CaregiverLinkPatient")
+
+  emergencyEvents           EmergencyEvent[]
+  pharmacyOrders            PharmacyOrder[]
+  reports                   Report[]
+  notifications             Notification[]
+  labReports                LabReport[]
+  vaccinations              Vaccination[]
+  healthRecords             HealthRecord[]
+  exercises                 Exercise[]
+  waterLogs                 Water[]
+  sleepLogs                 Sleep[]
+  moodLogs                  Mood[]
+}
+
+model PatientProfile {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  bloodGroup    String?
+  age           Int?
+  gender        String?
+  heightCm      Float?
+  weightKg      Float?
+  allergies     String?
+  chronicDiseases String?
+
+  emergencyContactNotes String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model DoctorProfile {
+  userId      String   @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hospitalName String?
+  specialization String?
+  isVerified  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PharmacistProfile {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pharmacyName String?
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Medicine {
+  id            String             @id @default(uuid())
+  userId        String
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  medicineName  String
+  category       String           @default("OTHER")
+  dosage         String
+  // Human-friendly frequency label retained for backwards compatibility with existing routes/UI.
+  frequency      String           @default("DAILY")
+  startDate      DateTime
+  endDate        DateTime?
+  instructions   String?
+
+  foodTiming     String           @default("UNKNOWN")
+  quantityPerDose Int?
+  prescribedBy  String?
+
+  imageUrl                 String?
+  prescriptionImageUrl     String?
+  prescriptionId           String?
+  prescription             Prescription? @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+
+  stockCount    Int               @default(0)
+  lowStockAlert Int              @default(5)
+  status        String           @default("ACTIVE")
+
+  reminders     Reminder[]
+  history       MedicationHistory[]
+  inventoryEvents InventoryEvent[]
+  createdAt     DateTime          @default(now())
+}
+
+model Reminder {
+  id         String   @id @default(uuid())
+  medicineId String
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  // Schedule modeling
+  scheduleType String             @default("DAILY")
+  reminderTime String               // e.g., "08:00", "20:00" (or start time)
+  isActive     Boolean              @default(true)
+
+  // Weekly recurrence (optional)
+  daysOfWeek String?
+  // Monthly recurrence (optional)
+  dayOfMonth Int?
+  // Every X hours recurrence (optional)
+  intervalHours Int?
+  // Fully custom recurrence (optional)
+  customSchedule String?
+
+  // Channel preferences for dispatch
+  channelPreferences String?
+
+  history    MedicationHistory[]
+
+  createdAt DateTime @default(now())
+}
+
+model MedicationHistory {
+  id         String   @id @default(uuid())
+  medicineId String
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  reminderId String?
+  reminder   Reminder? @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+
+  takenTime  DateTime @default(now())
+  status     String
+  reason     String?
+}
+
+model Prescription {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  imageUrl      String
+  extractedText String?
+  scannedAt     DateTime @default(now())
+
+  doctorName    String?
+  hospitalName  String?
+
+  parsedMedicines ParsedPrescriptionMedicine[]
+  medicines       Medicine[]
+}
+
+model ParsedPrescriptionMedicine {
+  id            String @id @default(uuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  name     String
+  dosage   String?
+  duration String?
+  frequency String?
+  doctorName String?
+  hospitalName String?
+  createdAt DateTime @default(now())
+}
+
+model Caregiver {
+  id          String @id @default(uuid())
+  patientId   String
+  patient     User   @relation("CaregiverLinkPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  caregiverId String
+  caregiver   User   @relation("CaregiverLinkCaregiver", fields: [caregiverId], references: [id], onDelete: Cascade)
+  status      String @default("PENDING")
+
+  createdAt DateTime @default(now())
+
+  @@unique([patientId, caregiverId])
+}
+
+model EmergencyContact {
+  id        String @id @default(uuid())
+  patientId String
+  patient   User   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  name      String
+  relation  String?
+  phone     String
+  email     String?
+  createdAt DateTime @default(now())
+
+  @@index([patientId])
+}
+
+model EmergencyEvent {
+  id        String @id @default(uuid())
+  patientId String
+  patient   User   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type      String
+
+  locationLat Float?
+  locationLng Float?
+  status    String @default("OPEN")
+  createdAt DateTime @default(now())
+}
+
+model InventoryEvent {
+  id         String @id @default(uuid())
+  medicineId String
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  type       String // e.g. "REFILL", "TAKEN", "ADJUSTMENT"
+  quantity   Int
+  createdAt  DateTime @default(now())
+
+  @@index([medicineId])
+}
+
+model Pharmacy {
+  id        String @id @default(uuid())
+  name      String @unique
+  address   String?
+  phone     String?
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+
+  medicines PharmacyMedicine[]
+  orders    PharmacyOrder[]
+}
+
+model PharmacyMedicine {
+  id                   String @id @default(uuid())
+  pharmacyId           String
+  pharmacy             Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  name                 String
+  genericName          String?
+  price                Float?
+  stock                Int?
+  requiresPrescription Boolean @default(false)
+  createdAt            DateTime @default(now())
+
+  @@unique([pharmacyId, name])
+}
+
+model PharmacyOrder {
+  id             String @id @default(uuid())
+  patientId      String
+  patient        User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  pharmacyId     String
+  pharmacy       Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+
+  status         String @default("PLACED")
+  deliveryStatus String?
+
+  totalPrice     Float?
+  deliveryAddress String?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  items          PharmacyOrderItem[]
+}
+
+model PharmacyOrderItem {
+  id          String @id @default(uuid())
+  orderId     String
+  order       PharmacyOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  medicineName String
+  quantity    Int
+  unitPrice   Float?
+}
+
+model Appointment {
+  id         String @id @default(uuid())
+  patientId  String
+  doctorId   String
+
+  patient    User   @relation("AppointmentPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor     User   @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  scheduledAt DateTime
+  status      String @default("SCHEDULED")
+  reason       String?
+  notes        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Report {
+  id          String @id @default(uuid())
+  userId      String
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type        String // DAILY, WEEKLY, MONTHLY, YEARLY (etc.)
+  periodStart DateTime
+  periodEnd   DateTime
+
+  generatedAt DateTime @default(now())
+  format      String // PDF, XLSX, JSON
+  storageUrl  String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, generatedAt])
+}
+
+model Notification {
+  id        String @id @default(uuid())
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type      String
+  channel   String
+  payload   String?
+
+  status    String @default("PENDING")
+  sentAt    DateTime?
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, status])
+}
+
+model LabReport {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportName    String
+  fileUrl       String?
+  extractedText String?
+  aiExplanation String?
+  recordedAt    DateTime @default(now())
+}
+
+model Vaccination {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vaccineName    String
+  status         String    
+  scheduledAt    DateTime?
+  administeredAt DateTime?
+  certificateUrl String?
+  notes          String?
+}
+
+model HealthRecord {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  heartRate     Int?
+  bloodPressure String?
+  bloodSugar    Float?
+  weightKg      Float?
+  bmi           Float?
+  calories      Int?
+  recordedAt    DateTime @default(now())
+}
+
+model Exercise {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityType    String   
+  durationMinutes Int
+  caloriesBurned  Float?
+  steps           Int?
+  recordedAt      DateTime @default(now())
+}
+
+model Water {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountMl   Int
+  recordedAt DateTime @default(now())
+}
+
+model Sleep {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  durationHours Float
+  quality       String?  
+  recordedAt    DateTime @default(now())
+}
+
+model Mood {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value      String   
+  aiAnalysis String?
+  recordedAt DateTime @default(now())
+}
